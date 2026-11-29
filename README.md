@@ -138,3 +138,7 @@ DirectDraw proxy that keeps full screen, focus and page flips working, and a
 A shim around MoltenVK (`patches/vulkan`) handles the Mac window and full
 screen. Each change to the game's code is applied in memory at start-up, and
 only after checking that the game's bytes are exactly what it expects.
+
+## License
+
+MIT, see `LICENSE`.
