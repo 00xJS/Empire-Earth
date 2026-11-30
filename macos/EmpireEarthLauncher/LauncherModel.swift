@@ -208,9 +208,25 @@ enum ScriptRunner {
         process.standardOutput = stdout
         process.standardError = stderr
         try process.run()
+        // Drain both pipes while the script runs. Waiting for exit first deadlocks
+        // once a script writes more than the pipe buffer (64 KB): curl's progress
+        // bar on stderr during the Wine download is enough.
+        let errBox = DataBox()
+        let errDone = DispatchSemaphore(value: 0)
+        let errHandle = stderr.fileHandleForReading
+        DispatchQueue.global(qos: .userInitiated).async {
+            errBox.data = errHandle.readDataToEndOfFile()
+            errDone.signal()
+        }
+        let outData = stdout.fileHandleForReading.readDataToEndOfFile()
+        errDone.wait()
         process.waitUntilExit()
-        let out = String(data: stdout.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        let err = String(data: stderr.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let out = String(data: outData, encoding: .utf8) ?? ""
+        let err = String(data: errBox.data, encoding: .utf8) ?? ""
         return ScriptResult(status: process.terminationStatus, stdout: out, stderr: err)
     }
+}
+
+private final class DataBox: @unchecked Sendable {
+    var data = Data()
 }

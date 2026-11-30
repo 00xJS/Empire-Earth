@@ -35,9 +35,18 @@ if [[ -f "$READY_STAMP" ]] && directmusic_present; then
   exit 0
 fi
 
+# Only a prefix this run creates may be thrown away below: an existing one can
+# hold an installed game and its saves.
+prefix_is_new=1
+if [[ -d "$PREFIX" && -n "$(ls -A "$PREFIX" 2>/dev/null)" ]]; then
+  prefix_is_new=0
+fi
 mkdir -p "$PREFIX"
 log "Initializing Wine prefix at $PREFIX"
 if ! "$wine_path" wineboot --init; then
+  if [[ "$prefix_is_new" != "1" ]]; then
+    die "Wine could not start in the existing prefix at $PREFIX. It was left untouched; quit any running Wine (scripts/stop.sh) and try again, or move that folder aside to start fresh."
+  fi
   log "Default prefix init failed; retrying with WINEARCH=win32"
   export WINEARCH=win32
   rm -rf "$PREFIX"

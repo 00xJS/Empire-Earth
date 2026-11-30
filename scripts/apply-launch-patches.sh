@@ -741,6 +741,12 @@ gog_root="$PREFIX/drive_c/GOG Games/Empire Earth Gold Edition"
 mkdir -p "$gog_root"
 if [[ -n "${GAME_DIR:-}" && -d "$GAME_DIR" ]]; then
   dest="$gog_root/Empire Earth"
+  # A link left by an earlier choice of folder would keep launching the old copy,
+  # and a dangling one makes ln fail: replace it when it points somewhere else.
+  if [[ -L "$dest" && "$(cd "$dest" 2>/dev/null && pwd -P)" != "$(cd "$GAME_DIR" && pwd -P)" ]]; then
+    rm -f "$dest"
+    log "Game folder changed; replacing the old link at $dest"
+  fi
   if [[ ! -e "$dest" ]]; then
     ln -s "$GAME_DIR" "$dest"
     log "Linked game into $dest"
@@ -751,6 +757,10 @@ fi
 if [[ -n "${AOC_EXE:-}" && -f "$AOC_EXE" ]]; then
   aoc_src="$(cd "$(dirname "$AOC_EXE")" && pwd)"
   dest="$gog_root/Empire Earth - The Art of Conquest"
+  if [[ -L "$dest" && "$(cd "$dest" 2>/dev/null && pwd -P)" != "$(cd "$aoc_src" && pwd -P)" ]]; then
+    rm -f "$dest"
+    log "Art of Conquest folder changed; replacing the old link at $dest"
+  fi
   if [[ ! -e "$dest" ]]; then
     ln -s "$aoc_src" "$dest"
     log "Linked AoC into $dest"
